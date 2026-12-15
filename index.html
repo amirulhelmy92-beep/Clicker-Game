@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My First Clicker Game</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap');
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+    .click-btn:active {
+      transform: scale(0.95);
+    }
+    @keyframes floatUp {
+      0% {
+        opacity: 1;
+        transform: translate(-50%, 0) scale(1);
+      }
+      100% {
+        opacity: 0;
+        transform: translate(-50%, -56px) scale(1.15);
+      }
+    }
+    .float-num {
+      position: fixed;
+      pointer-events: none;
+      font-weight: 800;
+      color: #fbbf24;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+      animation: floatUp 0.7s ease-out forwards;
+      z-index: 50;
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex items-center justify-center p-4">
+  <main class="w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl p-6 space-y-5">
+    <!-- Header & Score -->
+    <header class="text-center space-y-2">
+      <div class="flex items-center justify-between gap-2">
+        <span class="text-xs font-semibold uppercase tracking-wider text-indigo-400">Step 3 · Scale, Trophies &amp; Ranks</span>
+        <div class="flex items-center gap-1.5">
+          <button id="save-modal-btn" type="button" class="text-xs px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 transition">
+            💾 Save
+          </button>
+          <button id="mute-btn" type="button" class="text-xs px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 transition">
+            🔊 Sound On
+          </button>
+          <button id="reset-btn" type="button" class="text-xs px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-rose-900/60 hover:text-rose-200 text-slate-300 transition">
+            ↺ Reset
+          </button>
+        </div>
+      </div>
+      <h1 class="text-2xl font-extrabold tracking-tight">Clicker Game</h1>
+      <div class="bg-slate-950/80 border border-slate-800 rounded-xl py-4 px-3">
+        <div class="text-xs uppercase tracking-wider text-slate-400">Points</div>
+        <div id="score-display" class="text-4xl font-extrabold text-amber-400 tabular-nums mt-1">0</div>
+        <div class="flex justify-center gap-4 mt-2 text-xs text-slate-400">
+          <span><strong id="click-power-display" class="text-slate-200">1</strong> / click</span>
+          <span>•</span>
+          <span><strong id="auto-rate-display" class="text-emerald-400">0</strong> / sec</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Navigation Tabs -->
+    <nav class="grid grid-cols-3 gap-1.5 bg-slate-950/70 p-1 rounded-xl border border-slate-800" aria-label="Game sections">
+      <button id="tab-game" type="button" class="tab-btn py-2 px-2 rounded-lg text-xs font-semibold bg-indigo-600 text-white transition">
+        ⚡ Game
+      </button>
+      <button id="tab-achievements" type="button" class="tab-btn py-2 px-2 rounded-lg text-xs font-semibold text-slate-400 hover:text-slate-200 transition">
+        🏆 Trophies (<span id="ach-count-label">0/7</span>)
+      </button>
+      <button id="tab-leaderboard" type="button" class="tab-btn py-2 px-2 rounded-lg text-xs font-semibold text-slate-400 hover:text-slate-200 transition">
+        🥇 Ranks
+      </button>
+    </nav>
+
+    <!-- Panel 1: Game -->
+    <section id="panel-game" class="space-y-5">
+      <div class="flex justify-center">
+        <button
+          id="click-btn"
+          type="button"
+          class="click-btn w-44 h-44 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 hover:from-indigo-400 hover:to-purple-500 shadow-lg shadow-indigo-500/30 border-4 border-indigo-300/30 flex flex-col items-center justify-center gap-1 transition duration-100 select-none cursor-pointer focus:outline-none focus:ring-4 focus:ring-indigo-400/50"
+        >
+          <span class="text-4xl">⚡</span>
+          <span class="text-lg font-bold tracking-wide">CLICK!</span>
+          <span id="btn-gain-label" class="text-xs text-indigo-100/90">+1 point</span>
+        </button>
+      </div>
+
+      <div class="space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-400">Upgrades</h2>
+          <span id="save-status" class="text-xs text-slate-500">Auto-save ready</span>
+        </div>
+
+        <!-- Upgrade 1: Autoclicker -->
+        <button
+          id="buy-auto-btn"
+          type="button"
+          disabled
+          class="w-full text-left p-4 rounded-xl border border-slate-800 bg-slate-800/60 hover:bg-slate-800 disabled:opacity-45 disabled:cursor-not-allowed transition flex items-center justify-between gap-3"
+        >
+          <div>
+            <div class="font-bold text-slate-100 flex items-center gap-2">
+              <span>🤖 Autoclicker</span>
+              <span id="auto-level-badge" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-700 text-slate-300">Lv 0</span>
+            </div>
+            <div id="auto-desc" class="text-sm text-emerald-400 font-medium mt-0.5">+10 / sec</div>
+          </div>
+          <div class="text-right shrink-0">
+            <div class="text-xs text-slate-400">Cost</div>
+            <div id="auto-cost" class="font-bold text-amber-400 tabular-nums">50</div>
+          </div>
+        </button>
+
+        <!-- Upgrade 2: Click Upgrade -->
+        <button
+          id="buy-click-btn"
+          type="button"
+          disabled
+          class="w-full text-left p-4 rounded-xl border border-slate-800 bg-slate-800/60 hover:bg-slate-800 disabled:opacity-45 disabled:cursor-not-allowed transition flex items-center justify-between gap-3"
+        >
+          <div>
+            <div class="font-bold text-slate-100 flex items-center gap-2">
+              <span>👆 Click Upgrade</span>
+              <span id="click-level-badge" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-700 text-slate-300">Lv 0</span>
+            </div>
+            <div id="click-desc" class="text-sm text-sky-400 font-medium mt-0.5">+3 / click</div>
+          </div>
+          <div class="text-right shrink-0">
+            <div class="text-xs text-slate-400">Cost</div>
+            <div id="click-cost" class="font-bold text-amber-400 tabular-nums">50</div>
+          </div>
+        </button>
+      </div>
+    </section>
+
+    <!-- Panel 2: Achievements -->
+    <section id="panel-achievements" class="hidden space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-400">Achievements (1–7)</h2>
+        <span id="ach-progress-summary" class="text-xs text-amber-400 font-semibold">0 of 7 unlocked</span>
+      </div>
+      <div id="achievements-list" class="space-y-2.5 max-h-96 overflow-y-auto pr-1"></div>
+    </section>
+
+    <!-- Panel 3: Leaderboard -->
+    <section id="panel-leaderboard" class="hidden space-y-4">
+      <div class="space-y-1">
+        <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-400">Leaderboard</h2>
+        <p class="text-xs text-slate-400">Save your high score under a player name to rank the top players in this browser.</p>
+      </div>
+
+      <form id="leaderboard-form" class="flex gap-2">
+        <input
+          id="player-name-input"
+          type="text"
+          maxlength="20"
+          placeholder="Your name (e.g. Alex)"
+          class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-indigo-500"
+        />
+        <button
+          type="submit"
+          class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-bold text-white transition shrink-0"
+        >
+          Save Score
+        </button>
+      </form>
+
+      <div id="leaderboard-list" class="space-y-2 max-h-80 overflow-y-auto pr-1"></div>
+    </section>
+  </main>
+
+  <!-- Achievement Unlock Toast -->
+  <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-slate-900 border border-amber-400/60 text-slate-100 px-4 py-2.5 rounded-xl shadow-2xl flex items-center gap-2.5 text-sm font-semibold">
+    <span>🏆</span>
+    <span id="toast-text">Achievement Unlocked!</span>
+  </div>
+
+  <!-- In-page Export / Import Save Modal -->
+  <div id="save-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-sm bg-slate-900 border border-slate-700 rounded-2xl p-5 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-bold text-slate-100">Export / Import Save</h3>
+        <button id="close-save-modal-btn" type="button" class="text-slate-400 hover:text-slate-200 text-sm font-bold px-2 py-1">✕</button>
+      </div>
+      <p class="text-xs text-slate-400">Copy your save code to keep your progress across updates, or paste a code below to load it.</p>
+      <textarea id="save-code-box" rows="3" placeholder="Your save code appears here..." class="w-full p-2.5 rounded-xl bg-slate-950 border border-slate-700 text-xs text-slate-200 font-mono focus:outline-none focus:border-indigo-500"></textarea>
+      <div class="flex gap-2">
+        <button id="copy-save-btn" type="button" class="flex-1 py-2 px-3 rounded-lg text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white transition">
+          Copy Save Code
+        </button>
+        <button id="import-save-btn" type="button" class="flex-1 py-2 px-3 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition">
+          Load Save Code
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- In-page Reset Confirmation Modal -->
+  <div id="reset-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-xs bg-slate-900 border border-slate-700 rounded-2xl p-5 space-y-4 shadow-2xl">
+      <h3 class="text-lg font-bold text-slate-100">Reset Progress?</h3>
+      <p class="text-sm text-slate-300">This will clear your points, upgrades, and unlocked achievements back to 0. Saved leaderboard ranks stay intact.</p>
+      <div class="flex justify-end gap-2">
+        <button id="cancel-reset-btn" type="button" class="px-3.5 py-2 rounded-lg text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 transition">
+          Cancel
+        </button>
+        <button id="confirm-reset-btn" type="button" class="px-3.5 py-2 rounded-lg text-sm font-semibold bg-rose-600 hover:bg-rose-500 text-white transition">
+          Yes, Reset
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'my_clicker_game_save_v1';
+    const LEADERBOARD_KEY = 'my_clicker_game_leaderboard_v1';
+
+    // Short-scale suffixes starting at 1 Million (10^6) through Vigintillion (10^63)
+    const SUFFIXES = [
+      { value: 1e63, name: 'Vigintillion', short: 'Vg' },
+      { value: 1e60, name: 'Novemdecillion', short: 'Nod' },
+      { value: 1e57, name: 'Octodecillion', short: 'Ocd' },
+      { value: 1e54, name: 'Septendecillion', short: 'Spd' },
+      { value: 1e51, name: 'Sexdecillion', short: 'Sxd' },
+      { value: 1e48, name: 'Quindecillion', short: 'Qid' },
+      { value: 1e45, name: 'Quattuordecillion', short: 'Qad' },
+      { value: 1e42, name: 'Tredecillion', short: 'Td' },
+      { value: 1e39, name: 'Duodecillion', short: 'Dd' },
+      { value: 1e36, name: 'Undecillion', short: 'Ud' },
+      { value: 1e33, name: 'Decillion', short: 'Dc' },
+      { value: 1e30, name: 'Nonillion', short: 'No' },
+      { value: 1e27, name: 'Octillion', short: 'Oc' },
+      { value: 1e24, name: 'Septillion', short: 'Sp' },
+      { value: 1e21, name: 'Sextillion', short: 'Sx' },
+      { value: 1e18, name: 'Quintillion', short: 'Qi' },
+      { value: 1e15, name: 'Quadrillion', short: 'Qa' },
+      { value: 1e12, name: 'Trillion', short: 'T' },
+      { value: 1e9,  name: 'Billion', short: 'B' },
+      { value: 1e6,  name: 'Million', short: 'M' }
+    ];
+
+    function formatNum(n) {
+      if (!Number.isFinite(n)) return '∞';
+      if (n < 1e6) return Math.floor(n).toLocaleString();
+      if (n >= 1e66) return n.toExponential(2);
+      for (const tier of SUFFIXES) {
+        if (n >= tier.value) {
+          const scaled = n / tier.value;
+          return `${scaled.toFixed(2).replace(/\.00$/, '')} ${tier.name}`;
+        }
+      }
+      return Math.floor(n).toLocaleString();
+    }
+
+    const ACHIEVEMENTS = [
+      {
+        id: 'first_million',
+        num: 1,
+        title: 'First Million',
+        desc: 'Reach a Million points',
+        check: (s) => s.bestScore >= 1e6
+      },
+      {
+        id: 'whoa_trillion',
+        num: 2,
+        title: 'Whoa!',
+        desc: 'Reach a Trillion points',
+        check: (s) => s.bestScore >= 1e12
+      },
+      {
+        id: 'level_up_10',
+        num: 3,
+        title: 'Level Up!',
+        desc: 'Level both Upgrades to level 10',
+        check: (s) => s.autoUpgrade.level >= 10 && s.clickUpgrade.level >= 10
+      },
+      {
+        id: 'overloading_septillion',
+        num: 4,
+        title: 'Overloading...',
+        desc: 'Reach a Septillion points',
+        check: (s) => s.bestScore >= 1e24
+      },
+      {
+        id: 'way_to_go_decillion',
+        num: 5,
+        title: 'Way to Go!',
+        desc: 'Reach a Decillion points',
+        check: (s) => s.bestScore >= 1e33
+      },
+      {
+        id: 'level_again_30',
+        num: 6,
+        title: 'Level Again?',
+        desc: 'Level both Upgrades to level 30',
+        check: (s) => s.autoUpgrade.level >= 30 && s.clickUpgrade.level >= 30
+      },
+      {
+        id: 'big_number_vigintillion',
+        num: 7,
+        title: 'A big number...',
+        desc: 'Reach a Vigintillion points',
+        check: (s) => s.bestScore >= 1e63
+      }
+    ];
+
+    function defaultState() {
+      return {
+        score: 0,
+        bestScore: 0,
+        clickPower: 1,
+        autoRate: 0,
+        muted: false,
+        autoUpgrade: { level: 0, cost: 50, gain: 10 },
+        clickUpgrade: { level: 0, cost: 50, gain: 3 },
+        unlockedAchievements: []
+      };
+    }
+
+    let state = defaultState();
+    let leaderboard = [];
+    let activeTab = 'game';
+
+    function loadGame() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const saved = JSON.parse(raw);
+          if (typeof saved.score === 'number' && typeof saved.clickPower === 'number') {
+            state = {
+              ...defaultState(),
+              ...saved,
+              bestScore: Math.max(saved.bestScore || 0, saved.score || 0),
+              autoUpgrade: { ...defaultState().autoUpgrade, ...(saved.autoUpgrade || {}) },
+              clickUpgrade: { ...defaultState().clickUpgrade, ...(saved.clickUpgrade || {}) },
+              unlockedAchievements: Array.isArray(saved.unlockedAchievements) ? saved.unlockedAchievements : []
+            };
+          }
+        }
+      } catch (e) {
+        // Ignore storage errors
+      }
+
+      try {
+        const lbRaw = localStorage.getItem(LEADERBOARD_KEY);
+        if (lbRaw) {
+          const parsed = JSON.parse(lbRaw);
+          if (Array.isArray(parsed)) {
+            leaderboard = parsed;
+          }
+        }
+      } catch (e) {
+        leaderboard = [];
+      }
+    }
+
+    function saveGame(showStatus = false) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        if (showStatus) {
+          saveStatusEl.textContent = 'Progress saved';
+        }
+      } catch (e) {
+        saveStatusEl.textContent = 'Save unavailable';
+      }
+    }
+
+    function saveLeaderboard() {
+      try {
+        localStorage.setItem(LEADERBOARD_KEY, JSON.stringify(leaderboard));
+      } catch (e) {
+        // Ignore storage errors
+      }
+    }
+
+    // Grab HTML elements
+    const scoreEl = document.getElementById('score-display');
+    const clickPowerEl = document.getElementById('click-power-display');
+    const autoRateEl = document.getElementById('auto-rate-display');
+    const btnGainLabel = document.getElementById('btn-gain-label');
+    const clickBtn = document.getElementById('click-btn');
+    const muteBtn = document.getElementById('mute-btn');
+    const resetBtn = document.getElementById('reset-btn');
+    const saveStatusEl = document.getElementById('save-status');
+
+    const buyAutoBtn = document.getElementById('buy-auto-btn');
+    const autoLevelBadge = document.getElementById('auto-level-badge');
+    const autoDesc = document.getElementById('auto-desc');
+    const autoCost = document.getElementById('auto-cost');
+
+    const buyClickBtn = document.getElementById('buy-click-btn');
+    const clickLevelBadge = document.getElementById('click-level-badge');
+    const clickDesc = document.getElementById('click-desc');
+    const clickCost = document.getElementById('click-cost');
+
+    const tabGame = document.getElementById('tab-game');
+    const tabAchievements = document.getElementById('tab-achievements');
+    const tabLeaderboard = document.getElementById('tab-leaderboard');
+    const panelGame = document.getElementById('panel-game');
+    const panelAchievements = document.getElementById('panel-achievements');
+    const panelLeaderboard = document.getElementById('panel-leaderboard');
+
+    const achCountLabel = document.getElementById('ach-count-label');
+    const achProgressSummary = document.getElementById('ach-progress-summary');
+    const achievementsList = document.getElementById('achievements-list');
+
+    const leaderboardForm = document.getElementById('leaderboard-form');
+    const playerNameInput = document.getElementById('player-name-input');
+    const leaderboardList = document.getElementById('leaderboard-list');
+
+    const toastEl = document.getElementById('toast');
+    const toastTextEl = document.getElementById('toast-text');
+    let toastTimer = null;
+
+    const saveModalBtn = document.getElementById('save-modal-btn');
+    const saveModal = document.getElementById('save-modal');
+    const closeSaveModalBtn = document.getElementById('close-save-modal-btn');
+    const saveCodeBox = document.getElementById('save-code-box');
+    const copySaveBtn = document.getElementById('copy-save-btn');
+    const importSaveBtn = document.getElementById('import-save-btn');
+
+    const resetModal = document.getElementById('reset-modal');
+    const cancelResetBtn = document.getElementById('cancel-reset-btn');
+    const confirmResetBtn = document.getElementById('confirm-reset-btn');
+
+    let audioCtx = null;
+    function playTone(freq, duration) {
+      if (state.muted) return;
+      try {
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (e) {
+        // Ignore audio errors
+      }
+    }
+
+    function showToast(message) {
+      toastTextEl.textContent = message;
+      toastEl.classList.remove('hidden');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toastEl.classList.add('hidden');
+      }, 3000);
+    }
+
+    function checkAchievements() {
+      if (state.score > state.bestScore) {
+        state.bestScore = state.score;
+      }
+      let newlyUnlocked = false;
+      for (const ach of ACHIEVEMENTS) {
+        if (!state.unlockedAchievements.includes(ach.id) && ach.check(state)) {
+          state.unlockedAchievements.push(ach.id);
+          newlyUnlocked = true;
+          playTone(880, 0.22);
+          showToast(`Unlocked #${ach.num}: ${ach.title}`);
+        }
+      }
+      if (newlyUnlocked) {
+        saveGame(true);
+      }
+    }
+
+    function spawnFloatingNumber(event, amount) {
+      const rect = clickBtn.getBoundingClientRect();
+      const x = event.clientX || rect.left + rect.width / 2;
+      const y = event.clientY || rect.top + rect.height / 2;
+
+      const el = document.createElement('span');
+      el.className = 'float-num text-lg';
+      el.textContent = `+${formatNum(amount)}`;
+      el.style.left = `${x}px`;
+      el.style.top = `${y - 10}px`;
+      document.body.appendChild(el);
+
+      el.addEventListener('animationend', () => el.remove());
+    }
+
+    function renderAchievements() {
+      const unlockedSet = new Set(state.unlockedAchievements);
+      achCountLabel.textContent = `${unlockedSet.size}/${ACHIEVEMENTS.length}`;
+      achProgressSummary.textContent = `${unlockedSet.size} of ${ACHIEVEMENTS.length} unlocked`;
+
+      achievementsList.innerHTML = ACHIEVEMENTS.map((ach) => {
+        const unlocked = unlockedSet.has(ach.id);
+        return `
+          <div class="p-3 rounded-xl border ${unlocked ? 'border-amber-500/50 bg-amber-500/10' : 'border-slate-800 bg-slate-800/40 opacity-75'} flex items-center justify-between gap-3">
+            <div>
+              <div class="text-sm font-bold ${unlocked ? 'text-amber-300' : 'text-slate-200'}">
+                ${ach.num}. ${ach.title}
+              </div>
+              <div class="text-xs text-slate-400 mt-0.5">${ach.desc}</div>
+            </div>
+            <span class="text-xs font-semibold px-2.5 py-1 rounded-full shrink-0 ${unlocked ? 'bg-amber-400/20 text-amber-300' : 'bg-slate-800 text-slate-500'}">
+              ${unlocked ? 'Unlocked ✓' : 'Locked'}
+            </span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderLeaderboard() {
+      const sorted = [...leaderboard].sort((a, b) => b.score - a.score).slice(0, 10);
+      if (sorted.length === 0) {
+        leaderboardList.innerHTML = `
+          <div class="p-4 rounded-xl border border-slate-800 bg-slate-950/60 text-center text-xs text-slate-400">
+            No saved scores yet. Enter a name above and click <strong>Save Score</strong>!
+          </div>
+        `;
+        return;
+      }
+
+      leaderboardList.innerHTML = sorted.map((entry, idx) => {
+        const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `#${idx + 1}`;
+        const safeName = entry.name.replace(/[<>&"']/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&#39;' }[c]));
+        return `
+          <div class="p-3 rounded-xl border border-slate-800 bg-slate-800/50 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="text-sm font-bold w-6 text-center shrink-0">${medal}</span>
+              <span class="text-sm font-semibold text-slate-100 truncate">${safeName}</span>
+            </div>
+            <span class="text-sm font-bold text-amber-400 tabular-nums shrink-0">${formatNum(entry.score)}</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function switchTab(tab) {
+      activeTab = tab;
+      panelGame.classList.toggle('hidden', tab !== 'game');
+      panelAchievements.classList.toggle('hidden', tab !== 'achievements');
+      panelLeaderboard.classList.toggle('hidden', tab !== 'leaderboard');
+
+      const tabs = [
+        [tabGame, 'game'],
+        [tabAchievements, 'achievements'],
+        [tabLeaderboard, 'leaderboard']
+      ];
+      for (const [btn, key] of tabs) {
+        const isActive = key === tab;
+        btn.classList.toggle('bg-indigo-600', isActive);
+        btn.classList.toggle('text-white', isActive);
+        btn.classList.toggle('text-slate-400', !isActive);
+      }
+    }
+
+    function render() {
+      scoreEl.textContent = formatNum(state.score);
+      clickPowerEl.textContent = formatNum(state.clickPower);
+      autoRateEl.textContent = formatNum(state.autoRate);
+      btnGainLabel.textContent = `+${formatNum(state.clickPower)} point${state.clickPower === 1 ? '' : 's'}`;
+      muteBtn.textContent = state.muted ? '🔇 Muted' : '🔊 Sound On';
+
+      // Autoclicker button
+      autoLevelBadge.textContent = `Lv ${state.autoUpgrade.level}`;
+      autoDesc.textContent = `+${formatNum(state.autoUpgrade.gain)} / sec`;
+      autoCost.textContent = formatNum(state.autoUpgrade.cost);
+      buyAutoBtn.disabled = state.score < state.autoUpgrade.cost;
+
+      // Click Upgrade button
+      clickLevelBadge.textContent = `Lv ${state.clickUpgrade.level}`;
+      clickDesc.textContent = `+${formatNum(state.clickUpgrade.gain)} / click`;
+      clickCost.textContent = formatNum(state.clickUpgrade.cost);
+      buyClickBtn.disabled = state.score < state.clickUpgrade.cost;
+
+      renderAchievements();
+      renderLeaderboard();
+    }
+
+    // Event Listeners
+    tabGame.addEventListener('click', () => switchTab('game'));
+    tabAchievements.addEventListener('click', () => switchTab('achievements'));
+    tabLeaderboard.addEventListener('click', () => switchTab('leaderboard'));
+
+    clickBtn.addEventListener('click', (event) => {
+      state.score += state.clickPower;
+      playTone(520, 0.06);
+      spawnFloatingNumber(event, state.clickPower);
+      checkAchievements();
+      saveGame();
+      render();
+    });
+
+    buyAutoBtn.addEventListener('click', () => {
+      if (state.score < state.autoUpgrade.cost) return;
+      state.score -= state.autoUpgrade.cost;
+      state.autoRate += state.autoUpgrade.gain;
+      state.autoUpgrade.level += 1;
+      state.autoUpgrade.cost *= 10;
+      state.autoUpgrade.gain *= 10;
+      playTone(740, 0.14);
+      checkAchievements();
+      saveGame(true);
+      render();
+    });
+
+    buyClickBtn.addEventListener('click', () => {
+      if (state.score < state.clickUpgrade.cost) return;
+      state.score -= state.clickUpgrade.cost;
+      state.clickPower += state.clickUpgrade.gain;
+      state.clickUpgrade.level += 1;
+      state.clickUpgrade.cost *= 10;
+      state.clickUpgrade.gain *= 10;
+      playTone(660, 0.14);
+      checkAchievements();
+      saveGame(true);
+      render();
+    });
+
+    leaderboardForm.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const name = (playerNameInput.value || '').trim() || 'Player';
+      const existing = leaderboard.find((p) => p.name.toLowerCase() === name.toLowerCase());
+      if (existing) {
+        if (state.score > existing.score) {
+          existing.score = state.score;
+        }
+      } else {
+        leaderboard.push({ name, score: state.score });
+      }
+      saveLeaderboard();
+      renderLeaderboard();
+      showToast(`Saved ${name}'s score!`);
+    });
+
+    muteBtn.addEventListener('click', () => {
+      state.muted = !state.muted;
+      saveGame();
+      render();
+    });
+
+    saveModalBtn.addEventListener('click', () => {
+      const payload = btoa(unescape(encodeURIComponent(JSON.stringify({ state, leaderboard }))));
+      saveCodeBox.value = payload;
+      saveModal.classList.remove('hidden');
+    });
+
+    closeSaveModalBtn.addEventListener('click', () => {
+      saveModal.classList.add('hidden');
+    });
+
+    copySaveBtn.addEventListener('click', async () => {
+      const text = saveCodeBox.value;
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast('Save code copied!');
+      } catch (e) {
+        saveCodeBox.select();
+        document.execCommand('copy');
+        showToast('Save code copied!');
+      }
+    });
+
+    importSaveBtn.addEventListener('click', () => {
+      try {
+        const raw = saveCodeBox.value.trim();
+        if (!raw) return;
+        const parsed = JSON.parse(decodeURIComponent(escape(atob(raw))));
+        if (parsed.state && typeof parsed.state.score === 'number') {
+          state = {
+            ...defaultState(),
+            ...parsed.state,
+            autoUpgrade: { ...defaultState().autoUpgrade, ...(parsed.state.autoUpgrade || {}) },
+            clickUpgrade: { ...defaultState().clickUpgrade, ...(parsed.state.clickUpgrade || {}) },
+            unlockedAchievements: Array.isArray(parsed.state.unlockedAchievements) ? parsed.state.unlockedAchievements : []
+          };
+          if (Array.isArray(parsed.leaderboard)) {
+            leaderboard = parsed.leaderboard;
+            saveLeaderboard();
+          }
+          saveGame(true);
+          checkAchievements();
+          render();
+          saveModal.classList.add('hidden');
+          showToast('Save code loaded!');
+        } else {
+          showToast('Invalid save code');
+        }
+      } catch (e) {
+        showToast('Invalid save code');
+      }
+    });
+
+    resetBtn.addEventListener('click', () => {
+      resetModal.classList.remove('hidden');
+    });
+
+    cancelResetBtn.addEventListener('click', () => {
+      resetModal.classList.add('hidden');
+    });
+
+    confirmResetBtn.addEventListener('click', () => {
+      state = defaultState();
+      try {
+        localStorage.removeItem(STORAGE_KEY);
+      } catch (e) {
+        // Ignore storage errors
+      }
+      saveStatusEl.textContent = 'Game reset';
+      resetModal.classList.add('hidden');
+      render();
+    });
+
+    // Game Loop: adds autoclicker points smoothly 10 times per second
+    let tickCount = 0;
+    setInterval(() => {
+      if (state.autoRate > 0) {
+        state.score += state.autoRate / 10;
+        checkAchievements();
+        render();
+      }
+      tickCount += 1;
+      if (tickCount % 10 === 0) {
+        saveGame(true);
+      }
+    }, 100);
+
+    // Initialize
+    loadGame();
+    checkAchievements();
+    render();
+  </script>
+</body>
+</html>
